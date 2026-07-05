@@ -1,0 +1,19 @@
+DEFINE
+    /// Calculates MTD, QTD, or YTD for any measure.
+    /// Returns: Scalar value for the specified period‑to‑date.
+    FUNCTION UDF_MTD_QTD_YTD = 
+        ( 
+            _measure    : SCALAR NUMERIC EXPR, 
+            _periodType : SCALAR  STRING VAL
+        ) =>
+            VAR _LastDate = CALCULATE( MAX( dim_Date[Date] ), REMOVEFILTERS( dim_Date ), fct_Sales )   -- Replace with your own "last date" measure if different.
+            VAR _Period =
+                SWITCH(
+                    UPPER(_periodType),
+                    "MTD", CALCULATETABLE( DATESMTD( dim_Date[Date] ), dim_Date[Date] <= _LastDate ),
+                    "QTD", CALCULATETABLE( DATESQTD( dim_Date[Date] ), dim_Date[Date] <= _LastDate ),
+                    "YTD", CALCULATETABLE( DATESYTD( dim_Date[Date] ), dim_Date[Date] <= _LastDate ),
+                    BLANK()   -- fallback if periodType is not recognised
+                )
+            RETURN
+                CALCULATE( _measure, _Period )
